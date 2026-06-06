@@ -61,7 +61,13 @@ app.post("/install/success", async (c) => {
 });
 
 app.post("/markup", async (c) => {
-  const lines = await fetchTubeStatus(c.env.TFL_API_KEY);
+  let lines;
+  try {
+    lines = await fetchTubeStatus(c.env.TFL_API_KEY, c.env.TRMNL_KV);
+  } catch (err) {
+    console.error("[markup] TfL fetch failed:", err);
+    return c.json({ error: "Failed to fetch tube status" }, 502);
+  }
   const markup = renderTubeStatusMarkup(lines);
 
   const response: TrmnlMarkupResponse = {

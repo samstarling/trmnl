@@ -1,7 +1,10 @@
 import { type TflLine, primaryStatus } from "./tfl";
 
+const SHOWN_LINE_IDS = ["central", "dlr", "elizabeth"];
+
 export function renderTubeStatusMarkup(lines: TflLine[]): string {
-  return String(<TubeStatusMarkup lines={lines} />);
+  const filtered = lines.filter((l) => SHOWN_LINE_IDS.includes(l.id));
+  return String(<TubeStatusMarkup lines={filtered} />);
 }
 
 function TubeStatusMarkup({ lines }: { lines: TflLine[] }) {
@@ -13,10 +16,10 @@ function TubeStatusMarkup({ lines }: { lines: TflLine[] }) {
           return (
             <div class="columns">
               <div class="column">
-                <span class="label">{line.name}</span>
+                <span class="content">{line.name}</span>
               </div>
               <div class="column">
-                <span class="label">{isGood ? "Good service" : description}</span>
+                <span class="content">{isGood ? "Good service" : description}</span>
               </div>
             </div>
           );
