@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.local
+
+# Terraform
+.terraform/
+terraform.tfstate
+terraform.tfstate.backup
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl
+
+# Wrangler local dev
+.wrangler/

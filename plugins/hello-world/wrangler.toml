@@ -1,0 +1,8 @@
+name = "trmnl-hello-world"
+main = "src/index.ts"
+compatibility_date = "2024-09-23"
+
+[[kv_namespaces]]
+binding = "TRMNL_KV"
+id = "598687beb204464aa515bce4e3320140"
+preview_id = "598687beb204464aa515bce4e3320140"

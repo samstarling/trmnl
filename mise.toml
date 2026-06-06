@@ -1,0 +1,4 @@
+[tools]
+terraform = "latest"
+wrangler = "latest"
+node = "latest"
