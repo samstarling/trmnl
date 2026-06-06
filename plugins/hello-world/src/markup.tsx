@@ -6,8 +6,14 @@ function HelloWorldMarkup() {
   return (
     <div class="screen">
       <div class="view view--full">
-        <div class="layout layout--col layout--center">
-          <span class="content content--xlarge">Hello</span>
+        <div class="layout">
+          <div class="columns">
+            <div class="column">
+              <div class="markdown">
+                <span class="title">Hello, World!</span>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="title_bar">
           <img class="image" src="" />
