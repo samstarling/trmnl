@@ -1,44 +1,19 @@
-import {
-  buildMarkup,
-  extractBearerToken,
-  jsonResponse,
-  type TrmnlInstallation,
-  type TrmnlMarkupResponse,
-} from "@trmnl-plugins/shared";
+import { Hono } from "hono";
+import { extractBearerToken, type TrmnlInstallation, type TrmnlMarkupResponse } from "@trmnl-plugins/shared";
+import { renderHelloWorldMarkup } from "./markup";
 
 export interface Env {
   TRMNL_KV: KVNamespace;
 }
 
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url);
-    const { method } = request;
-    const { pathname } = url;
+const app = new Hono<{ Bindings: Env }>();
 
-    if (method === "GET" && pathname === "/install") {
-      return handleInstall(url);
-    }
-    if (method === "POST" && pathname === "/install/success") {
-      return handleInstallSuccess(request, env);
-    }
-    if (method === "POST" && pathname === "/markup") {
-      return handleMarkup(request, env);
-    }
-    if (method === "POST" && pathname === "/uninstall") {
-      return handleUninstall(request, env);
-    }
-
-    return new Response("Not Found", { status: 404 });
-  },
-};
-
-async function handleInstall(url: URL): Promise<Response> {
-  const code = url.searchParams.get("code");
-  const callbackUrl = url.searchParams.get("installation_callback_url");
+app.get("/install", async (c) => {
+  const code = c.req.query("code");
+  const callbackUrl = c.req.query("installation_callback_url");
 
   if (!code || !callbackUrl) {
-    return new Response("Missing required parameters", { status: 400 });
+    return c.text("Missing required parameters", 400);
   }
 
   const tokenRes = await fetch("https://trmnl.com/oauth/token", {
@@ -53,52 +28,38 @@ async function handleInstall(url: URL): Promise<Response> {
   };
 
   if (tokenData.error || !tokenData.access_token) {
-    return new Response("Token exchange failed", { status: 502 });
+    return c.text("Token exchange failed", 502);
   }
 
-  return Response.redirect(callbackUrl, 302);
-}
+  return c.redirect(callbackUrl, 302);
+});
 
-async function handleInstallSuccess(
-  request: Request,
-  env: Env
-): Promise<Response> {
-  const accessToken = extractBearerToken(request);
+app.post("/install/success", async (c) => {
+  const accessToken = extractBearerToken(c.req.raw);
   if (!accessToken) {
-    return jsonResponse({ error: "Unauthorized" }, 401);
+    return c.json({ error: "Unauthorized" }, 401);
   }
 
-  const body = (await request.json()) as {
+  const body = (await c.req.json()) as {
     plugin_setting_id: string;
     user?: TrmnlInstallation["user"];
   };
 
   if (!body.plugin_setting_id) {
-    return jsonResponse({ error: "Missing plugin_setting_id" }, 400);
+    return c.json({ error: "Missing plugin_setting_id" }, 400);
   }
 
-  const installation: TrmnlInstallation = {
-    accessToken,
-    user: body.user,
-  };
-
-  await env.TRMNL_KV.put(
+  const installation: TrmnlInstallation = { accessToken, user: body.user };
+  await c.env.TRMNL_KV.put(
     `installation:${body.plugin_setting_id}`,
     JSON.stringify(installation)
   );
 
-  return jsonResponse({ status: "ok" });
-}
+  return c.json({ status: "ok" });
+});
 
-async function handleMarkup(
-  _request: Request,
-  _env: Env
-): Promise<Response> {
-  const content = `
-    <span class="content content--xlarge">Hello</span>
-  `.trim();
-
-  const markup = buildMarkup({ title: "Hello World", content });
+app.post("/markup", (c) => {
+  const markup = renderHelloWorldMarkup();
 
   const response: TrmnlMarkupResponse = {
     markup,
@@ -107,18 +68,17 @@ async function handleMarkup(
     markup_quadrant: markup,
   };
 
-  return jsonResponse(response);
-}
+  return c.json(response);
+});
 
-async function handleUninstall(
-  request: Request,
-  env: Env
-): Promise<Response> {
-  const body = (await request.json()) as { plugin_setting_id?: string };
+app.post("/uninstall", async (c) => {
+  const body = (await c.req.json()) as { plugin_setting_id?: string };
 
   if (body.plugin_setting_id) {
-    await env.TRMNL_KV.delete(`installation:${body.plugin_setting_id}`);
+    await c.env.TRMNL_KV.delete(`installation:${body.plugin_setting_id}`);
   }
 
-  return jsonResponse({ status: "ok" });
-}
+  return c.json({ status: "ok" });
+});
+
+export default app;
