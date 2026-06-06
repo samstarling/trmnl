@@ -5,6 +5,11 @@
     "plugins/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present"
+    "build": "turbo run build",
+    "deploy": "turbo run deploy"
+  },
+  "packageManager": "npm@11.6.1",
+  "devDependencies": {
+    "turbo": "^2.0.0"
   }
 }

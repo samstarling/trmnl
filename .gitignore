@@ -13,3 +13,6 @@ terraform.tfstate.backup
 
 # Wrangler local dev
 .wrangler/
+
+# Turbo
+.turbo
